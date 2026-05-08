@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Utilisateur\\\\Desktop\\\\Trail app\\\\Trail app V2\" -Recurse -Force)",
+      "Bash(Select-Object -Property FullName, PSIsContainer)",
+      "Bash(Sort-Object FullName)",
+      "Bash(ConvertTo-Json)",
+      "Bash(ls \"C:\\\\Users\\\\Utilisateur\\\\Desktop\\\\Trail app\\\\Python\")",
+      "Bash(taskkill /PID 13400 /F)",
+      "Bash(taskkill /PID 52172 /F)",
+      "Bash(taskkill /PID 42744 /F)"
+    ]
+  }
+}

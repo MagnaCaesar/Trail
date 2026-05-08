@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPX Analyzer — Trail Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css?v=6">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+</head>
+<body>
+<div class="app">
+<div class="container">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <div class="header__title">GPX Analyzer</div>
+      <div class="header__sub">trail / running / hiking</div>
+    </div>
+    <button class="theme-toggle" id="themeBtn" title="Basculer thème">◐</button>
+  </header>
+
+  <!-- ══════ IMPORT (toujours visible) ══════ -->
+  <div id="uploadSection">
+
+    <section class="card">
+      <div class="card__label">// IMPORTER UNE TRACE GPX</div>
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0">
+        <div class="drop-zone__icon">⬆</div>
+        <div class="drop-zone__text">Glisse ton fichier GPX ici</div>
+        <div class="drop-zone__sub">ou clique pour sélectionner</div>
+        <input type="file" id="fileInput" accept=".gpx" hidden>
+      </div>
+      <div class="file-name" id="fileName">Aucun fichier sélectionné</div>
+    </section>
+
+    <div class="action-choice">
+      <button class="action-btn" id="btnAnalyse" disabled>
+        <span class="action-btn__icon">📊</span>
+        <div class="action-btn__body">
+          <span class="action-btn__label">Analyser ma course</span>
+          <span class="action-btn__sub">Stats · Graphiques · FC · Segments</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="loading__spinner"></div>
+      <span>Analyse en cours…</span>
+    </div>
+
+  </div>
+
+
+  <!-- ══════════════════════════════════ PHASE : ANALYSE ══════════════════════════════════ -->
+  <div id="phase-analyse" class="phase">
+
+    <!-- Stats globales -->
+    <section class="card">
+      <div class="card__label">// STATS GLOBALES</div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <!-- Fréquence cardiaque -->
+    <section class="card" id="hrSection" style="display:none">
+      <div class="card__label">// FRÉQUENCE CARDIAQUE</div>
+      <div class="hr-inputs">
+        <div class="calc-row">
+          <label class="calc-label">FC au repos</label>
+          <div class="calc-input-wrap">
+            <input type="number" id="fcRepos" class="calc-input calc-input--sm" value="60" min="30" max="100">
+            <span class="calc-unit">bpm</span>
+          </div>
+        </div>
+        <div class="calc-row">
+          <label class="calc-label">FC max</label>
+          <div class="calc-input-wrap">
+            <input type="number" id="fcMax" class="calc-input calc-input--sm" value="190" min="140" max="230">
+            <span class="calc-unit">bpm</span>
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid" id="hrGrid" style="margin-top:16px"></div>
+      <div class="hr-zones-layout" style="margin-top:20px;display:flex;gap:24px;align-items:center">
+        <div id="hrZonesContainer" class="hr-zones-list" style="flex:1;min-width:0"></div>
+        <div id="hrDonut" class="hr-donut-wrap" style="flex-shrink:0;width:160px;height:160px"></div>
+      </div>
+    </section>
+
+    <!-- Carte Leaflet -->
+    <section class="card">
+      <div class="card__label">// CARTE DE LA TRACE</div>
+      <div id="map-analyse" class="leaflet-map"></div>
+      <div class="map-legend">
+        <span><span class="dot dot--green"></span>Départ</span>
+        <span><span class="dot dot--red"></span>Arrivée</span>
+        <span class="legend-spacer">couleur = altitude</span>
+      </div>
+    </section>
+
+    <!-- Graphiques -->
+    <section class="card">
+      <div class="card__label">// GRAPHIQUES</div>
+      <div class="series-toggles" id="seriesToggles"></div>
+      <div class="chart-wrap">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Calibration segments (temporaire) -->
+    <section class="card" id="segCalibCard">
+      <div class="card__label">// ⚙ CALIBRATION DES SEGMENTS <span class="calib-hint">— temporaire</span></div>
+      <div class="calc-form">
+        <div class="calc-row">
+          <label class="calc-label">Seuil montée / descente <span class="coeff-badge" id="slopeUpVal">5%</span></label>
+          <div class="calc-input-wrap">
+            <input type="range" id="slopeUp" class="calc-range" min="1" max="20" step="1" value="5">
+          </div>
+        </div>
+        <div class="calc-row">
+          <label class="calc-label">Seuil raide <span class="coeff-badge" id="slopeRaideVal">15%</span></label>
+          <div class="calc-input-wrap">
+            <input type="range" id="slopeRaide" class="calc-range" min="5" max="40" step="1" value="15">
+          </div>
+        </div>
+        <div class="calc-row">
+          <label class="calc-label">Distance min. segment <span class="coeff-badge" id="minDistVal">200 m</span></label>
+          <div class="calc-input-wrap">
+            <input type="range" id="minDistSeg" class="calc-range" min="50" max="1000" step="50" value="200">
+          </div>
+        </div>
+        <div class="calc-row">
+          <label class="calc-label">Lissage GPS <span class="coeff-badge" id="smoothWinVal">100 m</span></label>
+          <div class="calc-input-wrap">
+            <input type="range" id="smoothWin" class="calc-range" min="20" max="500" step="10" value="100">
+          </div>
+        </div>
+      </div>
+      <div id="segCount" class="seg-count"></div>
+    </section>
+
+    <!-- Segments -->
+    <section class="card">
+      <div class="card__label">// SEGMENTS PAR PENTE</div>
+      <div id="segmentsContainer"></div>
+    </section>
+
+  </div><!-- /phase-analyse -->
+
+</div><!-- /container -->
+</div><!-- /app -->
+
+<script src="/static/js/map.js?v=6"></script>
+<script src="/static/js/charts.js?v=6"></script>
+<script src="/static/js/segments.js?v=6"></script>
+<script src="/static/js/main.js?v=6"></script>
+
+</body>
+</html>
